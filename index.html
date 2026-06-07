@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Integrales Directas</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js">
+    </script>
+    <style>
+        :root {
+            --bg: #090d16;
+            --card: #1e2530;
+            --primary: #10b981; /* Verde Esmeralda Neo */
+            --primary-hover: #059669;
+            --primary-light: rgba(16, 185, 129, 0.1);
+            --text: #f8fafc;
+            --text-light: #94a3b8;
+            --border: #334155;
+            --btn-num: #293241;
+            --btn-op: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .app-container {
+            max-width: 500px;
+            width: 100%;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 25px 30px -10px rgba(0, 0, 0, 0.7);
+            border: 1px solid #2e3746;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 { 
+            font-size: 24px; 
+            color: var(--primary); 
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+        .subtitle { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+
+        .input-wrapper { margin-bottom: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-light); }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            font-size: 20px;
+            font-weight: 600;
+            background: #0f141c;
+            color: #ffffff;
+            text-align: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* TECLADO IDÉNTICO PERO CON COLORES NUEVOS */
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            background: #0f141c;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .key {
+            border: 1px solid var(--border);
+            padding: 14px 0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+            text-align: center;
+            user-select: none;
+            transition: background 0.1s;
+        }
+
+        .key:active { transform: scale(0.96); }
+        .key.number { background: var(--btn-num); color: #ffffff; }
+        .key.func { background: var(--btn-op); color: var(--primary); }
+        .key.var { background: var(--primary); color: #090d16; border-color: var(--primary); }
+        .key.action { background: #7f1d1d; color: #fca5a5; border-color: #991b1b; }
+        .key.action-clear { background: #475569; color: #ffffff; border-color: #334155; }
+
+        .btn-calc {
+            width: 100%;
+            background: var(--primary);
+            color: #090d16;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            transition: background 0.2s;
+        }
+
+        .btn-calc:hover { background: var(--primary-hover); }
+
+        .error-msg {
+            background: #451a03;
+            color: #fca5a5;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 16px;
+            border: 1px solid #78350f;
+            display: none;
+            text-align: center;
+        }
+
+        .results {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .step-card {
+            background: #151b26;
+            border: 1px solid var(--border);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .step-card h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .math-output { font-size: 18px; overflow-x: auto; padding: 4px 0; text-align: center; color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Integrales Directas</h1>
+        <p class="subtitle">Resolución inmediata por formulario básico</p>
+    </header>
+
+    <div class="input-wrapper">
+        <label for="display">Tu integral a resolver:</label>
+        <input type="text" id="display" placeholder="Arma tu función aquí" readonly>
+    </div>
+
+    <div class="keyboard">
+        <div class="key func" onclick="press('ln(')">ln</div>
+        <div class="key func" onclick="press('e^x')">eˣ</div>
+        <div class="key func" onclick="press('sin(')">sin</div>
+        <div class="key func" onclick="press('cos(')">cos</div>
+        
+        <div class="key func" onclick="press('+')">+</div>
+        <div class="key func" onclick="press('-')">-</div>
+        <div class="key func" onclick="press('*')"> * </div>
+        <div class="key var" onclick="press('x')">X</div>
+
+        <div class="key number" onclick="press('7')">7</div>
+        <div class="key number" onclick="press('8')">8</div>
+        <div class="key number" onclick="press('9')">9</div>
+        <div class="key func" onclick="press('^2')">x²</div>
+
+        <div class="key number" onclick="press('4')">4</div>
+        <div class="key number" onclick="press('5')">5</div>
+        <div class="key number" onclick="press('6')">6</div>
+        <div class="key func" onclick="press('^3')">x³</div>
+
+        <div class="key number" onclick="press('1')">1</div>
+        <div class="key number" onclick="press('2')">2</div>
+        <div class="key number" onclick="press('3')">3</div>
+        <div class="key func" onclick="press('(')">(</div>
+
+        <div class="key number" onclick="press('0')">0</div>
+        <div class="key func" onclick="press(')')">)</div>
+        <div class="key action-clear" onclick="press('DEL')">DEL</div>
+        <div class="key action" onclick="press('AC')">AC</div>
+    </div>
+
+    <button class="btn-calc" onclick="ejecutarCalculoDirecto()">Calcular Resultado</button>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <div class="results" id="resultBox">
+        <div class="step-card">
+            <h3>Problema planteado</h3>
+            <div class="math-output" id="resProblema"></div>
+        </div>
+
+        <div class="step-card" style="border-left: 4px solid var(--primary);">
+            <h3>Resultado Directo (Fórmula Aplicada)</h3>
+            <div class="math-output" id="resSolucion"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+
+    function press(val) {
+        if (val === 'AC') {
+            display.value = '';
+        } else if (val === 'DEL') {
+            display.value = display.value.slice(0, -1);
+        } else {
+            display.value += val;
+        }
+    }
+
+    function ejecutarCalculoDirecto() {
+        const formulaRaw = display.value.trim();
+        const errorBox = document.getElementById('errorBox');
+        const resultBox = document.getElementById('resultBox');
+
+        errorBox.style.display = 'none';
+        resultBox.style.display = 'none';
+
+        if (!formulaRaw) {
+            errorBox.innerText = "Por favor, ingresa una función con los botones.";
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        try {
+            let expresion = formulaRaw.replace(/\s+/g, '');
+            
+            // Renderizar la integral que se va a resolver
+            let expresionTeX = math.parse(expresion).toTex();
+            document.getElementById('resProblema').innerHTML = `$$ \\int \\left( ${expresionTeX} \\right) \\, dx $$`;
+
+            // Resolver de forma directa según el formulario base
+            let resultadoFinalLaTeX = resolverDirectaSimbolica(expresion);
+
+            document.getElementById('resSolucion').innerHTML = `$$ ${resultadoFinalLaTeX} $$`;
+
+            resultBox.style.display = 'block';
+            MathJax.typesetPromise();
+
+        } catch (e) {
+            errorBox.innerText = "Aviso: Revisa que los paréntesis y signos estén bien cerrados.";
+            errorBox.style.display = 'block';
+        }
+    }
+
+    // Motor para integrales directas inmediatas matemáticas comunes
+    function resolverDirectaSimbolica(formula) {
+        // Limpieza para facilitar casos
+        let f = formula;
+
+        // Casos de potencias básicas x^n e independientes
+        if (f === 'x') return '\\frac{1}{2}x^2 + C';
+        if (f === 'x^2') return '\\frac{1}{3}x^3 + C';
+        if (f === 'x^3') return '\\frac{1}{4}x^4 + C';
+        if (/^\d+$/.test(f)) return `${f}x + C`; // Constantes solas ej: 7 -> 7x
+
+        // Casos combinados con sumas o restas simples ej: x+2, x^2-5
+        if (f.includes('+') || f.includes('-')) {
+            try {
+                let node = math.parse(f);
+                if (node.op === '+' || node.op === '-') {
+                    let parte1 = resolverDirectaSimbolica(node.args[0].toString()).replace(' + C','').replace(' + C','');
+                    let parte2 = resolverDirectaSimbolica(node.args[1].toString()).replace(' + C','').replace(' + C','');
+                    return `${parte1} ${node.op} ${parte2} + C`;
+                }
+            } catch(e){}
+        }
+
+        // Trigonométricas y exponenciales directas básicas
+        if (f === 'sin(x)') return '-\\cos(x) + C';
+        if (f === 'cos(x)') return '\\sin(x) + C';
+        if (f === 'e^x') return 'e^x + C';
+        if (f === '1/x' || f === 'x^-1') return '\\ln|x| + C';
+
+        // Coeficientes con funciones ej: 5*x, 3*cos(x)
+        if (f.includes('*')) {
+            let partes = f.split('*');
+            if (/^\d+$/.test(partes[0])) {
+                let num = partes[0];
+                let resto = partes[1];
+                if (resto === 'x') return `\\frac{${num}}{2}x^2 + C`;
+                if (resto === 'x^2') return `\\frac{${num}}{3}x^3 + C`;
+                if (resto === 'sin(x)') return `-${num}\\cos(x) + C`;
+                if (resto === 'cos(x)') return `${num}\\sin(x) + C`;
+                if (resto === 'e^x') return `${num}e^x + C`;
+            }
+        }
+
+        // Si es muy loca, la simplifica y la deja indicada limpiamente
+        return `${math.parse(formula).toTex()} \\quad \\text{(Requiere método avanzado)}`;
+    }
+</script>
+
+</body>
+</html>
